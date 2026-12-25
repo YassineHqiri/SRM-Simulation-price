@@ -1,0 +1,25 @@
+{
+  "version": "TEST-2026-01",
+  "is_test_data": true,
+  "vat_rate": 0.20,
+  "electricity": {
+    "rate_per_m2": {
+      "hab": 38.0,
+      "villa": 36.0,
+      "social": 33.0,
+      "rural": 30.0,
+      "com": 99.0,
+      "equip": 21.0,
+      "adm": 21.0,
+      "tour": 41.0,
+      "hotel": 50.0,
+      "indlot": 35.0,
+      "ind": 45.0
+    },
+    "free_distance_m": 100.0,
+    "cable_per_m": {
+      "lv": 1200.0,
+      "mv": 2500.0
+    }
+  }
+}

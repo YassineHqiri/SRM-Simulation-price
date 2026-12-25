@@ -1,0 +1,12 @@
+{
+  "name": "srm-simulator-css",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds css/v2.css for the simulator page (V2.html)",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i src/input.css -o ../css/v2.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.18"
+  }
+}

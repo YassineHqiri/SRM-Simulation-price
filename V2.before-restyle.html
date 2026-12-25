@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marrakech-Safi · Simulateur d'Équipements</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            linen: '#F6F2EC',
+            stoneBorder: '#E5DDD2',
+            terracotta: { DEFAULT: '#B54A2A', hover: '#983B20', tint: '#FBF0EC' },
+            ochre: { DEFAULT: '#C98A2B', tint: '#FCF6EA' },
+            sage: { DEFAULT: '#2B6E54', tint: '#ECF6F1' },
+            indigoSlate: { DEFAULT: '#2F4858', tint: '#EEF3F6' },
+            ink: '#1C1917',
+            muted: '#6B635B',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { background-color: #F6F2EC; color: #1C1917; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .zellige-motif {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23B54A2A' stroke-opacity='0.045' stroke-width='1'%3E%3Cpolygon points='32,4 42,22 60,32 42,42 32,60 22,42 4,32 22,22'/%3E%3Crect x='20' y='20' width='24' height='24' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .receipt-edge {
+      background-image: radial-gradient(circle at 8px 100%, transparent 6px, #FFFFFF 6.5px);
+      background-size: 16px 10px;
+      background-repeat: repeat-x;
+    }
+
+    @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .panel-enter { animation: panelIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    select.ms-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B635B' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 16px;
+      appearance: none;
+    }
+
+    @media print {
+      body { background: #FFFFFF !important; }
+      .no-print { display: none !important; }
+      .print-card { border: 1px solid #D6D3D1 !important; box-shadow: none !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased zellige-motif">
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-ink text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-ochre"></span>
+      <span id="toast-text">OK</span>
+    </div>
+  </div>
+
+  <!-- ===== TOP APP BAR (with new Charte button) ===== -->
+  <header class="no-print sticky top-0 z-30 bg-linen/90 backdrop-blur-md border-b border-stoneBorder">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-terracotta text-white flex items-center justify-center shrink-0 shadow-xs">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-sm sm:text-base text-ink tracking-tight truncate">Marrakech-Safi · Simulateur d'Équipements</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-white border border-stoneBorder text-muted">41 404 km² · 8 territoires</span>
+          </div>
+          <p class="text-[11px] text-muted hidden sm:block">Estimation indicative et non contractuelle des participations H.T.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- NEW: Charte button -->
+        <button type="button" onclick="openCharteModal()"
+          class="text-xs font-medium px-3 py-1.5 rounded-full bg-white text-muted hover:text-ink border border-stoneBorder transition-colors cursor-pointer">
+          Charte
+        </button>
+        <button type="button" onclick="fillSampleProject()"
+          class="text-xs font-semibold px-3 py-1.5 rounded-full bg-ochre-tint text-ochre border border-ochre/30 hover:bg-ochre/15 transition-colors cursor-pointer">
+          Exemple rapide
+        </button>
+        <button type="button" onclick="resetAll()"
+          class="text-xs font-medium px-3 py-1.5 rounded-full bg-white text-muted hover:text-terracotta border border-stoneBorder transition-colors cursor-pointer">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- (rest of simulator — unchanged) -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <section class="no-print bg-white border border-stoneBorder rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)]">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-2 sm:gap-4 flex-1">
+          <button type="button" onclick="goStep(1)" class="rail-btn group flex items-center gap-2.5 text-left cursor-pointer">
+            <span id="medallion-1" class="w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center transition-all">1</span>
+            <div><span class="block text-xs sm:text-sm font-semibold text-ink">Projet & Terrain</span><span class="block text-[11px] text-muted hidden sm:block">Localisation & réseaux</span></div>
+          </button>
+          <div class="h-px flex-1 bg-stoneBorder max-w-12 sm:max-w-20"></div>
+          <button type="button" onclick="goStep(2)" class="rail-btn group flex items-center gap-2.5 text-left cursor-pointer">
+            <span id="medallion-2" class="w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center transition-all">2</span>
+            <div><span class="block text-xs sm:text-sm font-semibold text-ink">Composantes</span><span class="block text-[11px] text-muted hidden sm:block">Programme & lots</span></div>
+          </button>
+          <div class="h-px flex-1 bg-stoneBorder max-w-12 sm:max-w-20"></div>
+          <button type="button" onclick="goStep(3)" class="rail-btn group flex items-center gap-2.5 text-left cursor-pointer">
+            <span id="medallion-3" class="w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center transition-all">3</span>
+            <div><span class="block text-xs sm:text-sm font-semibold text-ink">Dossier & Export</span><span class="block text-[11px] text-muted hidden sm:block">Synthèse, CSV & PDF</span></div>
+          </button>
+        </div>
+        <div class="flex items-center gap-3 md:w-56 shrink-0">
+          <div class="flex-1">
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-muted">Complétude</span>
+              <span id="completion-pct" class="text-terracotta tabular-nums">25%</span>
+            </div>
+            <div class="h-1.5 bg-linen rounded-full overflow-hidden">
+              <div id="completion-bar" class="h-full bg-terracotta rounded-full transition-all duration-500" style="width:25%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="checkpoint-bar" class="no-print hidden flex flex-wrap items-center gap-2 bg-ochre-tint border border-ochre/30 rounded-xl px-4 py-2.5 text-xs">
+      <span class="font-semibold text-ink flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-ochre"></span>Points de contrôle :</span>
+      <div id="checkpoint-pills" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <main id="main-workspace" class="lg:col-span-8 print:lg:col-span-12 space-y-5">
+
+        <section id="panel-1" class="step-panel panel-enter space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white border border-stoneBorder rounded-2xl p-5 sm:p-6 space-y-4 md:col-span-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="font-display text-lg font-bold text-ink">Identité & Localisation</h2>
+                  <p class="text-xs text-muted">Périmètre administratif de la Région Marrakech-Safi</p>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-linen text-muted">Étape 1/3</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="inp-name" class="block text-xs font-semibold text-ink mb-1.5">Nom du projet <span class="font-normal text-muted">(optionnel)</span></label>
+                  <input id="inp-name" type="text" placeholder="Ex. Résidence Menara" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stoneBorder bg-linen/40 focus:bg-white focus:outline-none focus:border-terracotta transition-colors" oninput="state.name = this.value; renderAll();" />
+                </div>
+                <div>
+                  <label for="sel-province" class="block text-xs font-semibold text-ink mb-1.5">Province / Préfecture</label>
+                  <select id="sel-province" class="ms-select w-full pl-3.5 pr-9 py-2.5 text-sm rounded-xl border border-stoneBorder bg-white focus:outline-none focus:border-terracotta cursor-pointer" onchange="onProvinceChange(this.value)"><option value="">Sélectionner...</option></select>
+                </div>
+                <div>
+                  <label for="sel-commune" class="block text-xs font-semibold text-ink mb-1.5">Commune</label>
+                  <select id="sel-commune" disabled class="ms-select w-full pl-3.5 pr-9 py-2.5 text-sm rounded-xl border border-stoneBorder bg-linen/60 disabled:text-muted focus:outline-none focus:border-terracotta cursor-pointer" onchange="state.commune = this.value; renderAll();"><option value="">Choisir une province d'abord</option></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-stoneBorder rounded-2xl p-5 sm:p-6 space-y-3">
+              <h3 class="font-display text-sm font-bold uppercase tracking-wider text-muted">Typologie du projet</h3>
+              <div class="space-y-2.5">
+                <button type="button" id="type-lotissement" onclick="setType('lotissement')" class="w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 cursor-pointer">
+                  <div class="w-9 h-9 rounded-lg bg-terracotta-tint text-terracotta flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+                  <div><span class="block text-sm font-semibold text-ink">Lotissement ou grand projet</span><span class="block text-xs text-muted mt-0.5">Aménagement, habitat social, pôle commercial, zone d'activités, hôtel.</span></div>
+                </button>
+                <button type="button" id="type-isolee" onclick="setType('isolee')" class="w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 cursor-pointer">
+                  <div class="w-9 h-9 rounded-lg bg-indigoSlate-tint text-indigoSlate flex items-center justify-center shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+                  <div><span class="block text-sm font-semibold text-ink">Construction isolée</span><span class="block text-xs text-muted mt-0.5">Immeuble, villa hors lotissement, commerce, unité artisanale, exploitation.</span></div>
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white border border-stoneBorder rounded-2xl p-5 sm:p-6 space-y-3">
+              <h3 class="font-display text-sm font-bold uppercase tracking-wider text-muted">Réseaux à raccorder</h3>
+              <div class="flex flex-col gap-2">
+                <button type="button" id="chip-elec" onclick="toggleNet('elec')" class="net-chip flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer"><span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-indigoSlate"></span>Électricité</span><span class="chip-state text-xs">Actif</span></button>
+                <button type="button" id="chip-eau" onclick="toggleNet('eau')" class="net-chip flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer"><span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-sage"></span>Eau potable</span><span class="chip-state text-xs">Actif</span></button>
+                <button type="button" id="chip-assain" onclick="toggleNet('assain')" class="net-chip flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer"><span class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-ochre"></span>Assainissement liquide</span><span class="chip-state text-xs">Actif</span></button>
+              </div>
+            </div>
+
+            <div class="bg-white border border-stoneBorder rounded-2xl p-5 sm:p-6 space-y-4 md:col-span-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-display text-base font-bold text-ink">Assiette foncière & Eaux pluviales</h3>
+                  <p class="text-xs text-muted">Superficie utilisée pour la contribution pluviale forfaitaire (<span id="pluvial-rate-text">—</span> / ha).</p>
+                </div>
+                <div class="inline-flex items-center rounded-xl border border-stoneBorder overflow-hidden bg-white focus-within:border-terracotta w-36">
+                  <input id="inp-area" type="number" min="0" step="0.1" placeholder="0.00" class="w-full px-3 py-2 text-sm font-bold text-ink tabular-nums text-right focus:outline-none" oninput="onAreaChange(this.value)" />
+                  <span class="px-2.5 py-2 text-xs font-semibold bg-linen text-muted border-l border-stoneBorder">ha</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] text-muted mr-1">Préréglages :</span>
+                <button type="button" onclick="setAreaPreset(0.5)" class="px-3 py-1 rounded-full text-xs font-semibold bg-linen hover:bg-terracotta-tint hover:text-terracotta border border-stoneBorder transition-colors cursor-pointer">0.5 ha</button>
+                <button type="button" onclick="setAreaPreset(1)" class="px-3 py-1 rounded-full text-xs font-semibold bg-linen hover:bg-terracotta-tint hover:text-terracotta border border-stoneBorder transition-colors cursor-pointer">1 ha</button>
+                <button type="button" onclick="setAreaPreset(5)" class="px-3 py-1 rounded-full text-xs font-semibold bg-linen hover:bg-terracotta-tint hover:text-terracotta border border-stoneBorder transition-colors cursor-pointer">5 ha</button>
+                <button type="button" onclick="setAreaPreset(25)" class="px-3 py-1 rounded-full text-xs font-semibold bg-linen hover:bg-terracotta-tint hover:text-terracotta border border-stoneBorder transition-colors cursor-pointer">25 ha</button>
+              </div>
+              <label class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-linen/70 border border-stoneBorder cursor-pointer">
+                <span class="text-xs sm:text-sm text-ink">Exonération pluviale <span class="text-muted text-xs">(rejet direct dans le milieu naturel)</span></span>
+                <input id="chk-exempt" type="checkbox" class="w-4 h-4 accent-[#2B6E54] cursor-pointer" onchange="state.stormwaterExempt = this.checked; renderAll();" />
+              </label>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="goStep(2)" class="inline-flex items-center gap-2 bg-terracotta hover:bg-terracotta-hover text-white text-sm font-semibold px-6 py-3 rounded-xl shadow-xs transition-colors cursor-pointer">Configurer les composantes →</button>
+          </div>
+        </section>
+
+        <section id="panel-2" class="step-panel hidden space-y-5">
+          <div class="bg-white border border-stoneBorder rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div><h2 class="font-display text-lg font-bold text-ink">Catalogue des composantes</h2><p class="text-xs text-muted">Ajoutez un ou plusieurs lots homogènes pour construire votre estimation.</p></div>
+              <div class="inline-flex p-1 rounded-xl bg-linen border border-stoneBorder self-start">
+                <button type="button" data-cat="ALL" onclick="setCatFilter('ALL')" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Tout</button>
+                <button type="button" data-cat="HABITAT" onclick="setCatFilter('HABITAT')" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Habitat</button>
+                <button type="button" data-cat="ACTIVITÉS" onclick="setCatFilter('ACTIVITÉS')" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Activités</button>
+                <button type="button" data-cat="TOURISME ET INDUSTRIE" onclick="setCatFilter('TOURISME ET INDUSTRIE')" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Tourisme & Ind.</button>
+              </div>
+            </div>
+            <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-sm font-bold uppercase tracking-wider text-muted">Lignes du projet (<span id="line-count">0</span>)</h3>
+              <button type="button" id="btn-clear-lines" onclick="state.items = []; renderAll();" class="hidden text-xs font-semibold text-terracotta hover:underline cursor-pointer">Vider la liste</button>
+            </div>
+            <div id="line-items-container" class="space-y-3"></div>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <button type="button" onclick="goStep(1)" class="px-5 py-3 rounded-xl border border-stoneBorder bg-white text-sm font-semibold text-ink hover:bg-linen cursor-pointer">← Projet & Terrain</button>
+            <button type="button" onclick="goStep(3)" class="px-6 py-3 rounded-xl bg-terracotta hover:bg-terracotta-hover text-white text-sm font-semibold cursor-pointer">Générer le dossier d'estimation →</button>
+          </div>
+        </section>
+
+        <section id="panel-3" class="step-panel hidden space-y-5">
+          <div class="print-card bg-white border border-stoneBorder rounded-2xl p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stoneBorder pb-5">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Dossier d'estimation indicatif</span>
+                <h2 id="s3-title" class="font-display text-2xl font-extrabold text-ink mt-1">Projet sans titre</h2>
+                <p id="s3-meta" class="text-xs text-muted mt-0.5">Marrakech-Safi · Non localisé</p>
+              </div>
+              <div class="md:text-right">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted">Total estimé H.T.</span>
+                <span id="s3-total" class="font-display text-3xl sm:text-4xl font-extrabold text-ink tabular-nums">0 DH</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+              <div class="p-3.5 rounded-xl bg-linen/70 border border-stoneBorder"><span class="text-muted block">Contribution pluviale</span><span id="s3-pluvial" class="font-display text-base font-bold text-sage tabular-nums">0 DH</span></div>
+              <div class="p-3.5 rounded-xl bg-linen/70 border border-stoneBorder"><span class="text-muted block">Éléments « Sur étude »</span><span id="s3-study" class="font-display text-base font-bold text-ochre tabular-nums">0</span></div>
+              <div class="p-3.5 rounded-xl bg-linen/70 border border-stoneBorder"><span class="text-muted block">Composantes actives</span><span id="s3-items-count" class="font-display text-base font-bold text-indigoSlate tabular-nums">0</span></div>
+            </div>
+            <div class="space-y-2">
+              <div id="s3-ratio-bar" class="h-3 rounded-full overflow-hidden flex bg-linen"></div>
+              <div id="s3-ratio-legend" class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-muted"></div>
+            </div>
+          </div>
+          <div class="print-card bg-white border border-stoneBorder rounded-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-stoneBorder flex flex-wrap items-center justify-between gap-2 bg-linen/50">
+              <h3 class="font-display text-sm font-bold text-ink">Détail par rubrique</h3>
+              <div class="no-print inline-flex gap-1">
+                <button type="button" data-rub="ALL" onclick="setRubTab('ALL')" class="rub-tab px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Toutes</button>
+                <button type="button" data-rub="elec" onclick="setRubTab('elec')" class="rub-tab px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Électricité</button>
+                <button type="button" data-rub="eau" onclick="setRubTab('eau')" class="rub-tab px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Eau</button>
+                <button type="button" data-rub="assain" onclick="setRubTab('assain')" class="rub-tab px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Assainissement</button>
+                <button type="button" data-rub="pluvial" onclick="setRubTab('pluvial')" class="rub-tab px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Pluvial</button>
+              </div>
+            </div>
+            <div id="s3-rubrics" class="divide-y divide-stoneBorder"></div>
+          </div>
+          <div class="print-card grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white border border-stoneBorder rounded-2xl p-5 space-y-2.5">
+              <h4 class="font-display text-sm font-bold text-terracotta">Ce que l'estimation exclut</h4>
+              <ul class="space-y-1.5 text-xs text-muted list-disc pl-4">
+                <li>Branchements, raccordements et réfections de chaussée sur devis.</li>
+                <li>Extensions hors site réparties en quote-parts et travaux in-site.</li>
+                <li>Frais d'études, validation, peines et soins ou TVA en vigueur.</li>
+              </ul>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-2xl p-5 space-y-2.5">
+              <h4 class="font-display text-sm font-bold text-sage">Hypothèses retenues</h4>
+              <ul class="space-y-1.5 text-xs text-muted list-disc pl-4">
+                <li>Montants H.T. indicatifs adaptés aux territoires de Marrakech-Safi.</li>
+                <li>Conversion puissance avec cos φ = 0,8 (min. 1 kVA/unité, 0,5 kVA habitat social).</li>
+                <li>Seul le devis définitif après instruction sur plans « Ne Varietur » fait foi.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-ink text-white text-xs sm:text-sm font-semibold hover:bg-ink/90 cursor-pointer">Imprimer / PDF</button>
+            <button type="button" onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-white border border-stoneBorder text-ink text-xs sm:text-sm font-semibold hover:bg-linen cursor-pointer">Export CSV (UTF-8)</button>
+            <button type="button" onclick="goStep(2)" class="px-4 py-2.5 rounded-xl bg-white border border-stoneBorder text-ink text-xs sm:text-sm font-semibold hover:bg-linen cursor-pointer">Modifier composantes</button>
+            <button type="button" onclick="resetAll()" class="px-4 py-2.5 rounded-xl bg-terracotta-tint text-terracotta text-xs sm:text-sm font-semibold hover:bg-terracotta/15 cursor-pointer">Nouvelle simulation</button>
+          </div>
+          <div class="no-print grid grid-cols-1 md:grid-cols-3 gap-4">
+            <button type="button" onclick="openInfoModal('dossier')" class="text-left bg-white border border-stoneBorder hover:border-terracotta rounded-2xl p-5 space-y-1.5 transition-colors cursor-pointer"><span class="font-display text-sm font-bold text-ink block">Déposer un dossier</span><span class="text-xs text-muted block">Pièces requises et étapes d'instruction.</span></button>
+            <button type="button" onclick="openInfoModal('calcul')" class="text-left bg-white border border-stoneBorder hover:border-ochre rounded-2xl p-5 space-y-1.5 transition-colors cursor-pointer"><span class="font-display text-sm font-bold text-ink block">Comprendre le calcul</span><span class="text-xs text-muted block">Méthodologie, ratios et exonérations.</span></button>
+            <button type="button" onclick="openInfoModal('conseiller')" class="text-left bg-white border border-stoneBorder hover:border-sage rounded-2xl p-5 space-y-1.5 transition-colors cursor-pointer"><span class="font-display text-sm font-bold text-ink block">Rencontrer un conseiller</span><span class="text-xs text-muted block">Accompagnement régional Marrakech-Safi.</span></button>
+          </div>
+        </section>
+      </main>
+
+      <aside id="receipt-dock" class="no-print lg:col-span-4 lg:sticky lg:top-24">
+        <div class="bg-white border border-stoneBorder rounded-t-2xl shadow-[0_10px_30px_-12px_rgba(28,25,23,0.12)] overflow-hidden">
+          <div class="px-5 py-4 border-b border-dashed border-stoneBorder flex items-center justify-between bg-linen/50">
+            <div><span class="text-[10px] font-bold uppercase tracking-widest text-muted">Ticket d'estimation</span><p id="dock-loc" class="text-xs font-semibold text-ink">Marrakech-Safi</p></div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sage-tint text-sage">H.T.</span>
+          </div>
+          <div class="p-5 space-y-4">
+            <div><p id="dock-total" class="font-display text-3xl font-extrabold text-ink tabular-nums">0 DH</p><p class="text-[11px] text-muted">Hors travaux de branchement & TVA</p></div>
+            <div id="dock-bar" class="h-2 rounded-full overflow-hidden flex bg-linen"></div>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between"><span class="flex items-center gap-2 text-muted"><span class="w-2 h-2 rounded-full bg-indigoSlate"></span>Électricité</span><span id="dock-elec" class="font-semibold text-ink tabular-nums">0 DH</span></div>
+              <div class="flex justify-between"><span class="flex items-center gap-2 text-muted"><span class="w-2 h-2 rounded-full bg-sage"></span>Eau potable</span><span id="dock-eau" class="font-semibold text-ink tabular-nums">0 DH</span></div>
+              <div class="flex justify-between"><span class="flex items-center gap-2 text-muted"><span class="w-2 h-2 rounded-full bg-ochre"></span>Assainissement</span><span id="dock-assain" class="font-semibold text-ink tabular-nums">0 DH</span></div>
+              <div class="flex justify-between pt-2 border-t border-stoneBorder/70"><span class="flex items-center gap-2 text-muted"><span class="w-2 h-2 rounded-full bg-terracotta"></span>Pluvial</span><span id="dock-pluvial" class="font-semibold text-ink tabular-nums">0 DH</span></div>
+            </div>
+            <button id="dock-cta" type="button" onclick="onDockCTA()" class="w-full py-3 px-4 rounded-xl bg-terracotta hover:bg-terracotta-hover text-white text-sm font-semibold transition-colors cursor-pointer">Suivant →</button>
+          </div>
+        </div>
+        <div class="h-2.5 receipt-edge opacity-95"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===== INFO MODAL (unchanged) ===== -->
+  <div id="info-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-ink/40 backdrop-blur-xs" onclick="closeInfoModal()"></div>
+    <div class="relative z-10 w-full max-w-md bg-white border border-stoneBorder rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stoneBorder flex items-center justify-between bg-linen/60">
+        <h3 id="modal-heading" class="font-display text-base font-bold text-ink">Information</h3>
+        <button type="button" onclick="closeInfoModal()" class="text-muted hover:text-ink text-sm px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <div id="modal-content" class="p-5 text-sm text-ink/90 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ===== NEW: CHARTE GRAPHIQUE MODAL ===== -->
+  <div id="charte-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-ink/50 backdrop-blur-sm" onclick="closeCharteModal()"></div>
+    <div class="relative z-10 w-full max-w-3xl bg-linen border border-stoneBorder rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-stoneBorder flex items-center justify-between bg-white rounded-t-2xl shrink-0">
+        <div>
+          <h3 class="font-display text-lg font-bold text-ink">Charte graphique</h3>
+          <p class="text-xs text-muted">Marrakech-Safi · Simulateur d'Équipements</p>
+        </div>
+        <button type="button" onclick="closeCharteModal()" class="text-muted hover:text-ink text-lg px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-6 overflow-y-auto">
+
+        <!-- 1 · Couleurs -->
+        <section class="space-y-3">
+          <h4 class="font-display text-sm font-bold uppercase tracking-wider text-muted">1 · Couleurs</h4>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-terracotta"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Terracotta</p><p class="text-[10px] text-muted font-mono">#B54A2A</p><p class="text-[10px] text-muted mt-1">Actions, CTA, marque</p></div>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-ochre"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Ochre</p><p class="text-[10px] text-muted font-mono">#C98A2B</p><p class="text-[10px] text-muted mt-1">Alertes, points de contrôle</p></div>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-sage"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Sage</p><p class="text-[10px] text-muted font-mono">#2B6E54</p><p class="text-[10px] text-muted mt-1">Succès, eau potable</p></div>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-indigoSlate"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Indigo Slate</p><p class="text-[10px] text-muted font-mono">#2F4858</p><p class="text-[10px] text-muted mt-1">Électricité, info</p></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-ink"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Ink</p><p class="text-[10px] text-muted font-mono">#1C1917</p><p class="text-[10px] text-muted mt-1">Titres, texte principal</p></div>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-muted"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Muted</p><p class="text-[10px] text-muted font-mono">#6B635B</p><p class="text-[10px] text-muted mt-1">Texte secondaire</p></div>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-stoneBorder"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Stone Border</p><p class="text-[10px] text-muted font-mono">#E5DDD2</p><p class="text-[10px] text-muted mt-1">Bordures, séparateurs</p></div>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl overflow-hidden">
+              <div class="h-20 bg-linen"></div>
+              <div class="p-3"><p class="text-xs font-bold text-ink">Linen</p><p class="text-[10px] text-muted font-mono">#F6F2EC</p><p class="text-[10px] text-muted mt-1">Fond de page</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 · Typographie -->
+        <section class="space-y-3">
+          <h4 class="font-display text-sm font-bold uppercase tracking-wider text-muted">2 · Typographie</h4>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white border border-stoneBorder rounded-xl p-4">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Display</p>
+              <p class="font-display text-2xl font-extrabold text-ink mt-1">Plus Jakarta Sans</p>
+              <p class="text-xs text-muted mt-1">Titres · poids 500 / 600 / 700 / 800</p>
+            </div>
+            <div class="bg-white border border-stoneBorder rounded-xl p-4">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Body</p>
+              <p class="font-sans text-2xl font-semibold text-ink mt-1">Inter</p>
+              <p class="text-xs text-muted mt-1">Corps de texte · poids 400 / 500 / 600 / 700</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-stoneBorder rounded-xl p-4 space-y-2">
+            <div class="flex items-baseline justify-between border-b border-stoneBorder/60 pb-2">
+              <span class="font-display text-xl font-extrabold text-ink">H1 · Display</span>
+              <span class="text-[10px] text-muted font-mono">2rem / 800</span>
+            </div>
+            <div class="flex items-baseline justify-between border-b border-stoneBorder/60 pb-2">
+              <span class="font-display text-base font-bold text-ink">H2 · Section</span>
+              <span class="text-[10px] text-muted font-mono">1.125rem / 700</span>
+            </div>
+            <div class="flex items-baseline justify-between border-b border-stoneBorder/60 pb-2">
+              <span class="font-sans text-sm font-semibold text-ink">H3 · Sous-titre</span>
+              <span class="text-[10px] text-muted font-mono">0.875rem / 600</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="font-sans text-sm text-muted">Corps · défaut</span>
+              <span class="text-[10px] text-muted font-mono">0.875rem / 400</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 · Motif -->
+        <section class="space-y-3">
+          <h4 class="font-display text-sm font-bold uppercase tracking-wider text-muted">3 · Motif</h4>
+          <div class="bg-white border border-stoneBorder rounded-xl p-4 flex items-center gap-4">
+            <div class="w-16 h-16 rounded-xl zellige-motif bg-linen border border-stoneBorder shrink-0"></div>
+            <div>
+              <p class="text-sm font-semibold text-ink">Zellige géométrique</p>
+              <p class="text-xs text-muted">Motif SVG en filigrane · opacité 4.5 % · couleur terracotta · échelle 64 px</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 · Règles d'usage -->
+        <section class="bg-ochre-tint border border-ochre/30 rounded-xl p-4 text-xs text-ink space-y-1">
+          <p class="font-bold">Règles d'usage</p>
+          <p>• <strong>Terracotta</strong> = action principale · jamais pour du texte long</p>
+          <p>• <strong>Ink</strong> = titres et corps de texte · contraste élevé sur linen</p>
+          <p>• <strong>Tints pâles</strong> (terracotta-tint, sage-tint, ochre-tint…) pour les fonds de badges et chips</p>
+          <p>• <strong>Stone Border</strong> pour toutes les bordures de cartes · jamais de noir pur</p>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TERRITORIES = {
+      'Marrakech': ['Marrakech', 'Méchouar-Kasbah', 'Tassoultante', 'Saâda', 'Loudaya'],
+      'Al Haouz': ['Tahannaout', 'Aït Ourir', 'Amizmiz', 'Asni', 'Ourika'],
+      'Chichaoua': ['Chichaoua', 'Imintanoute', 'Sidi Mokhtar', 'Mejjat'],
+      'El Kelâa des Sraghna': ['El Kelâa des Sraghna', 'Tamellalt', 'Sidi Rahhal', 'Laattaouia'],
+      'Essaouira': ['Essaouira', 'Tamanar', 'Smimou', 'Ounagha'],
+      'Rehamna': ['Ben Guerir', 'Sidi Bou Othmane', 'Skhour Rehamna'],
+      'Safi': ['Safi', 'Jemâa Shaim', 'Sebt Gzoula', 'Sidi Aïssa'],
+      'Youssoufia': ['Youssoufia', 'Echemmaia', 'El Gantour']
+    };
+
+    // Catalogue and rates are no longer in this page: they come from the Rust engine
+    // (data/sample/catalog.test.json, loaded by bootEngine below). Titles and defaults only here.
+    let CATALOG = [];
+    let CAT_MAP = {};
+    let PLUVIAL_RATE = 0;
+    let ENGINE = null;
+    let ENGINE_ERROR = null;
+    let LINE_QUOTES = new Map();
+
+    let state = {
+      step: 1, catFilter: 'ALL', rubTab: 'ALL', name: '', province: '', commune: '',
+      type: 'lotissement', networks: { elec: true, eau: true, assain: true },
+      areaHa: null, stormwaterExempt: false, items: [], nextUid: 1
+    };
+
+    const fmtDH = (n) => new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' DH';
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-2'), 2200);
+    }
+
+    function initSelects() {
+      const pSel = document.getElementById('sel-province');
+      Object.keys(TERRITORIES).forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = p;
+        pSel.appendChild(opt);
+      });
+    }
+
+    function onProvinceChange(prov) {
+      state.province = prov; state.commune = '';
+      const cSel = document.getElementById('sel-commune');
+      cSel.innerHTML = '';
+      if (!prov) { cSel.disabled = true; cSel.innerHTML = '<option value="">Choisir une province d\'abord</option>'; }
+      else { cSel.disabled = false; cSel.innerHTML = '<option value="">Choisir une commune...</option>' + TERRITORIES[prov].map(c => `<option value="${c}">${c}</option>`).join(''); }
+      renderAll();
+    }
+
+    function setType(t) { state.type = t; renderAll(); }
+
+    function toggleNet(k) {
+      const active = Object.values(state.networks).filter(Boolean).length;
+      if (state.networks[k] && active === 1) return toast('Gardez au moins un réseau actif.');
+      state.networks[k] = !state.networks[k];
+      renderAll();
+    }
+
+    function onAreaChange(v) {
+      const n = parseFloat(v);
+      state.areaHa = (!isNaN(n) && n > 0) ? n : null;
+      renderAll();
+    }
+
+    function setAreaPreset(v) { state.areaHa = v; document.getElementById('inp-area').value = v; renderAll(); }
+    function setCatFilter(cat) { state.catFilter = cat; renderCatalog(); renderCatTabs(); }
+    function setRubTab(rub) { state.rubTab = rub; renderAll(); }
+
+    function addItem(id) {
+      const def = CAT_MAP[id];
+      state.items.push({ uid: state.nextUid++, catId: id, qty: def.qty || 1, surf: def.surf || 100, area: def.area || 1 });
+      toast(`${def.title} ajouté`);
+      renderAll();
+    }
+
+    function dupItem(uid) {
+      const orig = state.items.find(i => i.uid === uid);
+      if (!orig) return;
+      state.items.push({ ...orig, uid: state.nextUid++ });
+      toast('Ligne dupliquée');
+      renderAll();
+    }
+
+    function delItem(uid) { state.items = state.items.filter(i => i.uid !== uid); renderAll(); }
+
+    function editItem(uid, field, val) {
+      const item = state.items.find(i => i.uid === uid);
+      if (!item) return;
+      const n = parseFloat(val);
+      item[field] = (!isNaN(n) && n >= 0) ? n : 0;
+      renderAll();
+    }
+
+    // ----- Pricing: every amount comes from the Rust engine (SrmEngine.quote). -----
+
+    // Per-line result for one catalogue item (uid), from the last engine call.
+    function lineQuote(uid) {
+      return LINE_QUOTES.get(uid) || { elec: 0, eau: 0, assain: 0, total: 0, kva: 0, desc: '' };
+    }
+
+    function computeTotals() {
+      if (!ENGINE) return { error: ENGINE_ERROR || 'Moteur de calcul non chargé.' };
+
+      const missing = [];
+      if (!state.commune) missing.push({ label: 'Commune manquante', step: 1 });
+      if (!state.areaHa && !state.stormwaterExempt) missing.push({ label: 'Surface terrain manquante', step: 1 });
+      if (state.items.length === 0) missing.push({ label: 'Aucune composante', step: 2 });
+
+      let pluvialLabel = 'Renseigner la surface (Étape 1)';
+      if (state.stormwaterExempt) pluvialLabel = 'Exonéré (milieu naturel)';
+      else if (state.areaHa && state.areaHa > 0) pluvialLabel = `${state.areaHa} ha × ${fmtDH(PLUVIAL_RATE)}`;
+
+      const request = {
+        networks: { elec: state.networks.elec, eau: state.networks.eau, assain: state.networks.assain },
+        stormwater_exempt: state.stormwaterExempt,
+        land_area_ha: state.areaHa && state.areaHa > 0 ? state.areaHa : null,
+        items: state.items.map(it => ({ catalog_id: it.catId, qty: it.qty, surf_m2: it.surf, area_ha: it.area }))
+      };
+
+      let q;
+      try {
+        q = ENGINE.quote(request);
+      } catch (e) {
+        return { error: `Calcul impossible : ${e.message}` };
+      }
+
+      // Engine rows come back in the same order as state.items.
+      LINE_QUOTES = new Map();
+      const rows = state.items.map((it, i) => {
+        const r = q.rows[i];
+        const c = { elec: r.elec, eau: r.eau, assain: r.assain, total: r.total, kva: r.kva, desc: r.description };
+        LINE_QUOTES.set(it.uid, c);
+        return { it, def: CAT_MAP[it.catId], c };
+      });
+
+      return {
+        elec: q.elec, eau: q.eau, assain: q.assain, pluvial: q.pluvial, total: q.total,
+        rows, study: q.pluvial_needs_study ? 1 : 0, pluvialLabel, missing
+      };
+    }
+
+    // Shown instead of amounts when the engine is not available: never "0 DH".
+    function renderEngineStatus(message) {
+      const cpBar = document.getElementById('checkpoint-bar');
+      cpBar.classList.remove('hidden');
+      const pills = document.getElementById('checkpoint-pills');
+      pills.innerHTML = '';
+      const pill = document.createElement('span');
+      pill.className = 'px-2.5 py-0.5 rounded-full bg-white border border-terracotta/40 text-terracotta font-medium';
+      pill.textContent = message;
+      pills.appendChild(pill);
+      ['dock-total', 'dock-elec', 'dock-eau', 'dock-assain', 'dock-pluvial', 's3-total', 's3-pluvial', 's3-study']
+        .forEach(id => { document.getElementById(id).textContent = '—'; });
+      document.getElementById('dock-bar').innerHTML = '';
+      document.getElementById('s3-ratio-bar').innerHTML = '';
+      document.getElementById('s3-ratio-legend').innerHTML = '';
+      const rub = document.getElementById('s3-rubrics');
+      rub.innerHTML = '';
+      const p = document.createElement('p');
+      p.className = 'p-5 text-xs text-muted italic';
+      p.textContent = message;
+      rub.appendChild(p);
+    }
+
+    // Called by the module script in this page once the WebAssembly engine is ready.
+    window.bootEngine = function (engine, catalog) {
+      ENGINE = engine;
+      ENGINE_ERROR = null;
+      CATALOG = Object.entries(catalog.items).map(([id, d]) => ({
+        id, cat: d.category, title: d.title, mode: d.mode, unit: d.unit_label,
+        qty: d.default_qty, surf: d.default_surf_m2, area: d.default_area_ha
+      }));
+      CAT_MAP = Object.fromEntries(CATALOG.map(c => [c.id, c]));
+      PLUVIAL_RATE = catalog.pluvial_rate_per_ha;
+      document.getElementById('pluvial-rate-text').textContent = fmtDH(PLUVIAL_RATE);
+      renderCatalog();
+      renderAll();
+    };
+
+    // Called if the engine or its rules file cannot be loaded.
+    window.bootEngineError = function (err) {
+      ENGINE_ERROR = `Moteur de calcul indisponible (${err.message}). Les montants ne sont pas affichés.`;
+      renderAll();
+    };
+
+    function goStep(n) {
+      state.step = n;
+      [1, 2, 3].forEach(i => {
+        document.getElementById(`panel-${i}`).classList.toggle('hidden', i !== n);
+        if (i === n) {
+          document.getElementById(`panel-${i}`).classList.remove('panel-enter');
+          void document.getElementById(`panel-${i}`).offsetWidth;
+          document.getElementById(`panel-${i}`).classList.add('panel-enter');
+        }
+      });
+      const main = document.getElementById('main-workspace');
+      const dock = document.getElementById('receipt-dock');
+      if (n === 3) { main.className = 'lg:col-span-12 space-y-5'; dock.classList.add('hidden'); }
+      else { main.className = 'lg:col-span-8 space-y-5'; dock.classList.remove('hidden'); }
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function onDockCTA() { goStep(state.step === 1 ? 2 : 3); }
+
+    function fillSampleProject() {
+      state.name = 'Domaine de la Palmeraie Est';
+      state.province = 'Marrakech';
+      document.getElementById('inp-name').value = state.name;
+      document.getElementById('sel-province').value = 'Marrakech';
+      onProvinceChange('Marrakech');
+      state.commune = 'Marrakech';
+      document.getElementById('sel-commune').value = 'Marrakech';
+      state.areaHa = 3.5;
+      document.getElementById('inp-area').value = '3.5';
+      state.items = [
+        { uid: state.nextUid++, catId: 'lots_habitat', qty: 24, surf: 140, area: 1 },
+        { uid: state.nextUid++, catId: 'commerces', qty: 6, surf: 85, area: 1 }
+      ];
+      toast('Exemple Marrakech chargé');
+      renderAll();
+    }
+
+    function resetAll() {
+      state = { step: 1, catFilter: 'ALL', rubTab: 'ALL', name: '', province: '', commune: '', type: 'lotissement', networks: { elec: true, eau: true, assain: true }, areaHa: null, stormwaterExempt: false, items: [], nextUid: 1 };
+      document.getElementById('inp-name').value = '';
+      document.getElementById('sel-province').value = '';
+      onProvinceChange('');
+      document.getElementById('inp-area').value = '';
+      document.getElementById('chk-exempt').checked = false;
+      goStep(1);
+      toast('Simulateur réinitialisé');
+    }
+
+    function renderCatTabs() {
+      document.querySelectorAll('.cat-tab').forEach(btn => {
+        const active = btn.dataset.cat === state.catFilter;
+        btn.className = `cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${active ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`;
+      });
+    }
+
+    function renderCatalog() {
+      const list = state.catFilter === 'ALL' ? CATALOG : CATALOG.filter(c => c.cat === state.catFilter);
+      document.getElementById('catalog-grid').innerHTML = list.map(c => `
+        <button type="button" onclick="addItem('${c.id}')" class="text-left p-3.5 rounded-xl border border-stoneBorder hover:border-terracotta bg-linen/40 hover:bg-terracotta-tint/60 transition-all flex items-start justify-between gap-2 cursor-pointer">
+          <div><span class="block text-[10px] font-bold uppercase tracking-wider text-muted">${c.cat}</span><span class="block text-sm font-semibold text-ink mt-0.5">${c.title}</span></div>
+          <span class="text-xs font-bold text-terracotta shrink-0">+ Ajouter</span>
+        </button>
+      `).join('');
+    }
+
+    function renderAll() {
+      if (!ENGINE) return renderEngineStatus(ENGINE_ERROR || 'Chargement du moteur de calcul…');
+      const t = computeTotals();
+      if (t.error) return renderEngineStatus(t.error);
+
+      [1, 2, 3].forEach(i => {
+        const m = document.getElementById(`medallion-${i}`);
+        if (i === state.step) m.className = 'w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center bg-terracotta text-white';
+        else if (i < state.step) m.className = 'w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center bg-sage text-white';
+        else m.className = 'w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center bg-linen text-muted border border-stoneBorder';
+      });
+      const checks = [Boolean(state.commune), Boolean(state.areaHa || state.stormwaterExempt), state.items.length > 0, state.step === 3];
+      const pct = Math.round((checks.filter(Boolean).length / 4) * 100);
+      document.getElementById('completion-pct').textContent = `${pct}%`;
+      document.getElementById('completion-bar').style.width = `${pct}%`;
+
+      const cpBar = document.getElementById('checkpoint-bar');
+      if (t.missing.length) {
+        cpBar.classList.remove('hidden');
+        document.getElementById('checkpoint-pills').innerHTML = t.missing.map(m => `<button type="button" onclick="goStep(${m.step})" class="px-2.5 py-0.5 rounded-full bg-white border border-ochre/40 text-ink font-medium hover:border-terracotta cursor-pointer">${m.label}</button>`).join('');
+      } else { cpBar.classList.add('hidden'); }
+
+      const styleType = (id, active) => { document.getElementById(id).className = `w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 cursor-pointer ${active ? 'border-terracotta bg-terracotta-tint/50' : 'border-stoneBorder bg-white hover:border-stoneBorder/80'}`; };
+      styleType('type-lotissement', state.type === 'lotissement');
+      styleType('type-isolee', state.type === 'isolee');
+
+      [['chip-elec', 'elec'], ['chip-eau', 'eau'], ['chip-assain', 'assain']].forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        const on = state.networks[k];
+        el.className = `net-chip flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${on ? 'border-ink bg-linen/80 text-ink' : 'border-stoneBorder bg-white text-muted opacity-65'}`;
+        el.querySelector('.chip-state').textContent = on ? 'Actif' : 'Désactivé';
+      });
+
+      document.getElementById('line-count').textContent = state.items.length;
+      document.getElementById('btn-clear-lines').classList.toggle('hidden', state.items.length === 0);
+      const container = document.getElementById('line-items-container');
+      if (!state.items.length) {
+        container.innerHTML = `<div class="bg-white border border-dashed border-stoneBorder rounded-2xl p-8 text-center text-xs text-muted">Aucune composante ajoutée. Sélectionnez une carte ci-dessus.</div>`;
+      } else {
+        container.innerHTML = state.items.map(it => {
+          const def = CAT_MAP[it.catId]; const c = lineQuote(it.uid);
+          return `
+            <div class="bg-white border border-stoneBorder rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div><span class="text-[10px] font-bold uppercase tracking-wider text-muted">${def.cat} · ~${c.kva} kVA</span><h4 class="font-display text-sm font-bold text-ink">${def.title}</h4></div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-display text-sm font-bold text-terracotta tabular-nums mr-1">${fmtDH(c.total)}</span>
+                  <button type="button" onclick="dupItem(${it.uid})" class="px-2 py-1 rounded-lg text-xs bg-linen hover:bg-stoneBorder/50 cursor-pointer">Dupliquer</button>
+                  <button type="button" onclick="delItem(${it.uid})" class="px-2 py-1 rounded-lg text-xs text-terracotta bg-terracotta-tint hover:bg-terracotta/15 cursor-pointer">Retirer</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-3 text-xs">
+                ${def.mode === 'area' ? `<label class="flex items-center gap-1.5 text-muted">Surface (${def.unit}) :<input type="number" step="0.1" min="0.1" value="${it.area}" oninput="editItem(${it.uid}, 'area', this.value)" class="w-20 px-2 py-1 rounded-lg border border-stoneBorder text-ink font-semibold tabular-nums" /></label>` : `<label class="flex items-center gap-1.5 text-muted">Quantité (${def.unit}) :<input type="number" min="1" value="${it.qty}" oninput="editItem(${it.uid}, 'qty', this.value)" class="w-20 px-2 py-1 rounded-lg border border-stoneBorder text-ink font-semibold tabular-nums" /></label>`}
+                ${def.mode === 'unit_surf' ? `<label class="flex items-center gap-1.5 text-muted">Surface (m²) :<input type="number" step="10" min="20" value="${it.surf}" oninput="editItem(${it.uid}, 'surf', this.value)" class="w-24 px-2 py-1 rounded-lg border border-stoneBorder text-ink font-semibold tabular-nums" /></label>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      document.getElementById('dock-loc').textContent = [state.commune, state.province].filter(Boolean).join(', ') || 'Marrakech-Safi';
+      document.getElementById('dock-total').textContent = fmtDH(t.total);
+      document.getElementById('dock-elec').textContent = fmtDH(t.elec);
+      document.getElementById('dock-eau').textContent = fmtDH(t.eau);
+      document.getElementById('dock-assain').textContent = fmtDH(t.assain);
+      document.getElementById('dock-pluvial').textContent = fmtDH(t.pluvial);
+      document.getElementById('dock-cta').textContent = state.step === 1 ? 'Configurer les composantes →' : 'Voir le dossier complet →';
+
+      const segs = [
+        { v: t.elec, color: '#2F4858', label: 'Électricité' },
+        { v: t.eau, color: '#2B6E54', label: 'Eau' },
+        { v: t.assain, color: '#C98A2B', label: 'Assainissement' },
+        { v: t.pluvial, color: '#B54A2A', label: 'Pluvial' }
+      ];
+      document.getElementById('dock-bar').innerHTML = segs.map(s => `<div style="width:${t.total ? (s.v / t.total) * 100 : 0}%;background:${s.color}"></div>`).join('');
+
+      document.getElementById('s3-title').textContent = state.name.trim() || 'Projet sans titre';
+      document.getElementById('s3-meta').textContent = `${[state.commune, state.province].filter(Boolean).join(', ') || 'Localisation à préciser'} · ${state.type === 'lotissement' ? 'Lotissement / Grand projet' : 'Construction isolée'} · ${state.areaHa ? state.areaHa + ' ha' : 'Surface non renseignée'}`;
+      document.getElementById('s3-total').textContent = fmtDH(t.total);
+      document.getElementById('s3-pluvial').textContent = fmtDH(t.pluvial);
+      document.getElementById('s3-study').textContent = String(t.study);
+      document.getElementById('s3-items-count').textContent = String(t.rows.length);
+
+      document.getElementById('s3-ratio-bar').innerHTML = segs.map(s => `<div style="width:${t.total ? (s.v / t.total) * 100 : 0}%;background:${s.color}"></div>`).join('');
+      document.getElementById('s3-ratio-legend').innerHTML = segs.map(s => `<span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:${s.color}"></i>${s.label} : <strong class="text-ink tabular-nums">${fmtDH(s.v)}</strong></span>`).join('');
+
+      document.querySelectorAll('.rub-tab').forEach(btn => {
+        const active = btn.dataset.rub === state.rubTab;
+        btn.className = `rub-tab px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${active ? 'bg-terracotta text-white' : 'text-muted hover:text-ink'}`;
+      });
+
+      const rubBlocks = [
+        { key: 'elec', title: 'Électricité', total: t.elec, rows: t.rows.map(r => [r.def.title, r.c.desc, r.c.elec]) },
+        { key: 'eau', title: 'Eau potable', total: t.eau, rows: t.rows.map(r => [r.def.title, r.c.desc, r.c.eau]) },
+        { key: 'assain', title: 'Assainissement liquide', total: t.assain, rows: t.rows.map(r => [r.def.title, r.c.desc, r.c.assain]) },
+        { key: 'pluvial', title: 'Contribution pluviale', total: t.pluvial, rows: [['Assiette foncière', t.pluvialLabel, t.pluvial]] }
+      ].filter(b => state.rubTab === 'ALL' || b.key === state.rubTab);
+
+      document.getElementById('s3-rubrics').innerHTML = rubBlocks.map(b => `
+        <div class="p-5 space-y-2.5">
+          <div class="flex items-center justify-between"><h4 class="font-display text-sm font-bold text-ink">${b.title}</h4><span class="font-display text-sm font-bold text-ink tabular-nums">${fmtDH(b.total)}</span></div>
+          <div class="divide-y divide-stoneBorder/60 text-xs">
+            ${b.rows.length ? b.rows.map(([lbl, sub, amt]) => `<div class="py-2 flex items-center justify-between gap-3"><div><span class="font-medium text-ink">${lbl}</span> <span class="text-muted">· ${sub}</span></div><span class="font-semibold text-ink tabular-nums shrink-0">${fmtDH(amt)}</span></div>`).join('') : `<p class="py-2 text-muted italic">Aucune composante</p>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportCSV() {
+      const t = computeTotals();
+      if (t.error) return toast(t.error);
+      const rows = [['Projet', 'Commune', 'Province', 'Rubrique', 'Composante', 'Montant HT (DH)']];
+      t.rows.forEach(r => {
+        rows.push([state.name || 'Sans titre', state.commune, state.province, 'Électricité', r.def.title, r.c.elec]);
+        rows.push([state.name || 'Sans titre', state.commune, state.province, 'Eau potable', r.def.title, r.c.eau]);
+        rows.push([state.name || 'Sans titre', state.commune, state.province, 'Assainissement', r.def.title, r.c.assain]);
+      });
+      rows.push([state.name || 'Sans titre', state.commune, state.province, 'Pluvial', t.pluvialLabel, t.pluvial]);
+      rows.push([state.name || 'Sans titre', state.commune, state.province, 'TOTAL HT', '', t.total]);
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'estimation-marrakech-safi.csv'; a.click();
+      URL.revokeObjectURL(url);
+      toast('Export CSV téléchargé');
+    }
+
+    function openInfoModal(kind) {
+      const heading = document.getElementById('modal-heading');
+      const content = document.getElementById('modal-content');
+      if (kind === 'dossier') {
+        heading.textContent = 'Déposer un dossier';
+        content.innerHTML = '<ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm"><li>Plans « Ne Varietur » autorisés</li><li>Titre foncier / certificat de propriété</li><li>Notice d\'impact & programme détaillé</li><li>Pièce d\'identité ou registre de commerce</li></ul>';
+      } else if (kind === 'calcul') {
+        heading.textContent = 'Comprendre le calcul';
+        content.innerHTML = '<p class="text-xs sm:text-sm text-muted">Les montants sont indicatifs (H.T.) : ratios par unité, surface ou hectare net, plus forfait pluvial de ' + fmtDH(PLUVIAL_RATE) + '/ha (sauf exonération).</p>';
+      } else {
+        heading.textContent = 'Rencontrer un conseiller';
+        content.innerHTML = '<div class="space-y-1.5 text-xs sm:text-sm"><p><strong>Région Marrakech-Safi</strong></p><p>Tél. : <span class="font-semibold text-terracotta tabular-nums">+212 5 24 40 17 82</span></p><p>Email : <span class="font-semibold text-terracotta">contact@regionmarrakech-safi.ma</span></p></div>';
+      }
+      document.getElementById('info-modal').classList.remove('hidden');
+      document.getElementById('info-modal').classList.add('flex');
+    }
+
+    function closeInfoModal() {
+      document.getElementById('info-modal').classList.add('hidden');
+      document.getElementById('info-modal').classList.remove('flex');
+    }
+
+    // ===== NEW: CHARTE MODAL =====
+    function openCharteModal() {
+      document.getElementById('charte-modal').classList.remove('hidden');
+      document.getElementById('charte-modal').classList.add('flex');
+    }
+    function closeCharteModal() {
+      document.getElementById('charte-modal').classList.add('hidden');
+      document.getElementById('charte-modal').classList.remove('flex');
+    }
+
+    // Escape key closes any open modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeInfoModal(); closeCharteModal(); }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initSelects();
+      renderCatTabs();
+      renderCatalog();
+      renderAll();
+    });
+  </script>
+
+  <!-- Rust calculation engine (WebAssembly). Served from the Semulator folder. -->
+  <script type="module">
+    // Dynamic import so that a failure to load the engine is caught below and shown on the page.
+    (async () => {
+      try {
+        const { default: init, SrmEngine } = await import('./engine/pkg/srm_engine.js');
+        const res = await fetch('./data/sample/catalog.test.json');
+        if (!res.ok) throw new Error(`catalogue HTTP ${res.status}`);
+        const catalog = await res.json();
+        await init();
+        window.bootEngine(new SrmEngine(catalog), catalog);
+      } catch (err) {
+        console.error('Engine load failed:', err);
+        window.bootEngineError(err);
+      }
+    })();
+  </script>
+</body>
+</html>

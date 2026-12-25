@@ -1,0 +1,57 @@
+SRM Marrakech-Safi Connection Simulator: Rust + WebAssembly WordPress plugin
+
+CONTEXT
+The current JavaScript prototype in Semulator/ was a test. Its tariffs come from SRM Casablanca-Settat or were made up, and Marrakech rules differ. The new goal: the client marks the exact location of their home or project, the simulator shows the nearest MV post, MV/LV post or LV network, and gives a price closer to the real one.
+
+Decisions so far:
+- GIS data: format not known yet, so start with fake sample points
+- Marrakech rules and prices: can be obtained, so use marked test values until then
+- What the visitor sees: the nearest post on a map
+- Hosting: not decided, so plain PHP + MySQL
+
+Known defects in the prototype (not to be ported):
+- Step 3 crashes: calculations.js reads tariffs.srm_marrakech.tvaRate from an object that is already srm_marrakech.
+- README.md says "Production Ready" although nothing was ever run.
+
+Work stays inside Semulator/.
+
+DESIGN
+Semulator/
+  engine/              Rust crate -> WASM: price calculation only, no I/O
+  srm-simulator/       WordPress plugin
+    srm-simulator.php    shortcode [srm_simulator]
+    includes/            nearest.php, rest.php, import.php, admin.php
+    assets/              app.js, style.css, Leaflet (bundled), compiled WASM
+  data/sample/         fake network (GeoJSON) and rules.test.json
+
+- Engine (Rust/WASM): input is project type, networks, quantities, network type and distance; output is price lines, subtotal, VAT and total. Rules and prices come from JSON, so new tariffs need no rebuild.
+- Nearest search (PHP, on the server): WASM runs in the visitor's browser, so searching there would mean sending the whole network to every visitor. The endpoint takes one point and returns only the closest item of each type and its distance. It limits request rate.
+- Lines: distance is measured to the closest segment, not only to vertices. MySQL table with bounding-box filtering, no spatial extension needed.
+- Map: Leaflet with OpenStreetMap tiles, click to place the pin or "use my location". Tile requests go to OpenStreetMap servers, and its public tiles have usage limits.
+- Import: admin uploads GeoJSON in WGS84. If the department exports another format or coordinate system, it is converted first.
+- Reuse: the 3-step wizard (index.html, script.js), styles.css, and the project types in config.js. Location becomes step 1. site.4d98d71d1d.js serves as reference for the input fields.
+
+STEPS
+1. Install Rust, the wasm32 target and wasm-pack (plus Visual Studio build tools if the Rust tests need them).
+2. Start a separate git repository in Semulator/. The current one is rooted at C:\Users\admin and covers unrelated files.
+3. Rust engine with test rules and unit tests.
+4. Sample network data, import and nearest search.
+5. Plugin, wizard and map.
+6. Rewrite README.md; remove the old prototype files once the plugin replaces them.
+
+Electricity comes first, since the GIS data described is electrical. Water and sanitation follow with the same structure.
+
+TO COLLECT FROM SRM (does not block the start)
+- GIS department: a small sample export; coordinate system; for each post: type, id, position; for lines: voltage level; whether spare capacity is recorded.
+- Tariffs: the official rules, especially how distance and network type change the price, and when a new post is required.
+
+LIMITS TO SHOW THE CLIENT
+- Distance is a straight line; the real cable route is usually longer.
+- The nearest post may not have spare capacity.
+- The result is indicative; only the SRM quote is binding.
+
+VERIFICATION
+- cargo test: each rule, including distance thresholds, against hand-computed totals.
+- PHP command-line tests: nearest point and segment against known coordinates.
+- wasm-pack build, then run the plugin in a local WordPress (WordPress Playground through Node; it uses SQLite, so MySQL must be checked on the real host).
+- In the browser: place a pin, check nearest post, distance and price lines; test on a mobile-width screen.

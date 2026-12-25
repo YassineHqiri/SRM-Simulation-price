@@ -1,0 +1,23 @@
+[package]
+name = "engine"
+version = "0.1.0"
+edition = "2021"
+description = "SRM Marrakech-Safi connection cost calculation engine (rules-driven, no I/O)"
+license = "UNLICENSED"
+
+[lib]
+# rlib: native tests and Rust callers. cdylib: WebAssembly output (built with wasm-pack).
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+# Enables the JavaScript API. Off by default so native builds stay dependency-light.
+wasm = ["dep:wasm-bindgen", "dep:serde-wasm-bindgen"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = { version = "0.2", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+
+[dev-dependencies]

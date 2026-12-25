@@ -1,0 +1,62 @@
+{
+  "version": "TEST-V2-CATALOG-2026-01",
+  "is_test_data": true,
+  "pluvial_rate_per_ha": 38000.0,
+  "items": {
+    "lots_habitat": {
+      "title": "Logements ou lots d'habitat", "category": "HABITAT", "mode": "unit_surf",
+      "unit_label": "lots", "default_qty": 12, "default_surf_m2": 120, "default_area_ha": 1.0,
+      "kva_per_unit": 3.5, "rates": { "elec": 6800, "eau": 4200, "assain": 5100 }
+    },
+    "villas": {
+      "title": "Villas", "category": "HABITAT", "mode": "unit_surf",
+      "unit_label": "villas", "default_qty": 4, "default_surf_m2": 320, "default_area_ha": 1.0,
+      "kva_per_unit": 7.0, "rates": { "elec": 11500, "eau": 7200, "assain": 8400 }
+    },
+    "habitat_social": {
+      "title": "Habitat social agréé", "category": "HABITAT", "mode": "unit",
+      "unit_label": "logements", "default_qty": 30, "default_surf_m2": 120, "default_area_ha": 1.0,
+      "kva_per_unit": 1.5, "rates": { "elec": 3800, "eau": 2400, "assain": 2900 }
+    },
+    "habitat_rural": {
+      "title": "Habitat rural / périphérique", "category": "HABITAT", "mode": "unit",
+      "unit_label": "unités", "default_qty": 6, "default_surf_m2": 120, "default_area_ha": 1.0,
+      "kva_per_unit": 2.0, "rates": { "elec": 4500, "eau": 2800, "assain": 3200 }
+    },
+    "commerces": {
+      "title": "Commerces, bureaux & services", "category": "ACTIVITÉS", "mode": "unit_surf",
+      "unit_label": "locaux", "default_qty": 5, "default_surf_m2": 90, "default_area_ha": 1.0,
+      "kva_per_unit": 5.5, "rates": { "elec": 8500, "eau": 4800, "assain": 5600 }
+    },
+    "equip_prox": {
+      "title": "Équipement de proximité", "category": "ACTIVITÉS", "mode": "unit",
+      "unit_label": "équipements", "default_qty": 1, "default_surf_m2": 120, "default_area_ha": 1.0,
+      "kva_per_unit": 12.0, "rates": { "elec": 16000, "eau": 9500, "assain": 11200 }
+    },
+    "equip_public": {
+      "title": "Équipement public / admin.", "category": "ACTIVITÉS", "mode": "unit_surf",
+      "unit_label": "bâtiments", "default_qty": 1, "default_surf_m2": 450, "default_area_ha": 1.0,
+      "kva_per_unit": 15.0, "rates": { "elec": 18000, "eau": 11000, "assain": 13500 }
+    },
+    "tourisme_proj": {
+      "title": "Projet touristique (hors hôtels)", "category": "TOURISME ET INDUSTRIE", "mode": "area",
+      "unit_label": "ha", "default_qty": 1, "default_surf_m2": 100, "default_area_ha": 1.5,
+      "kva_per_unit": 35.0, "rates": { "elec": 42000, "eau": 28000, "assain": 34000 }
+    },
+    "hotel": {
+      "title": "Hôtel / hébergement touristique", "category": "TOURISME ET INDUSTRIE", "mode": "unit",
+      "unit_label": "chambres", "default_qty": 40, "default_surf_m2": 120, "default_area_ha": 1.0,
+      "kva_per_unit": 3.0, "rates": { "elec": 5200, "eau": 3600, "assain": 4100 }
+    },
+    "lots_ind": {
+      "title": "Lots industriels / logistiques", "category": "TOURISME ET INDUSTRIE", "mode": "area",
+      "unit_label": "ha net", "default_qty": 1, "default_surf_m2": 100, "default_area_ha": 2.0,
+      "kva_per_unit": 60.0, "rates": { "elec": 68000, "eau": 35000, "assain": 46000 }
+    },
+    "unite_ind": {
+      "title": "Unité industrielle / spécifique", "category": "TOURISME ET INDUSTRIE", "mode": "unit_surf",
+      "unit_label": "unités", "default_qty": 1, "default_surf_m2": 600, "default_area_ha": 1.0,
+      "kva_per_unit": 25.0, "rates": { "elec": 24000, "eau": 14500, "assain": 17500 }
+    }
+  }
+}
